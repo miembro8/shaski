@@ -1,0 +1,9 @@
+# Python 3.13.18
+# Son las versiones de la imagen de Kaggle donde corrimos el modelo, leídas en Kaggle el 5 de diciembre de 2026.
+# Para abrir el cuaderno fuera de Kaggle hace falta además Jupyter (pip install notebook).
+numpy==2.1.3
+pandas==2.3.3
+scikit-learn==1.6.1
+lightgbm==4.6.0
+catboost==1.2.10
+matplotlib==3.10.0

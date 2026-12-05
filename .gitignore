@@ -1,10 +1,14 @@
 # Datos de la competencia y predicciones por cliente: nunca al repositorio
-data/
+data/*
+!data/README.md
 salida/
 *.csv
 *.parquet
 clientes.json
 resumen.json
+
+# Los 75 modelos entrenados: salen al correr src/entrenar_y_predecir.py (o el cuaderno)
+models/modelo_simple_50_modelos/
 
 # Python y Node
 __pycache__/
