@@ -27,8 +27,11 @@ Kaggle (cuaderno del modelo) ──► probabilidades.csv ──► scripts/arma
 GitHub (main) ──► Cloudflare publica app/ ──► el gestor entra con su cuenta ──► lee y guarda en Supabase (con permisos por fila)
 ```
 
-- **Supabase** guarda `chaski_clientes` (solo lectura), `chaski_gestiones` (el resultado de cada llamada) y
-  `chaski_gestores` (quién puede ver datos).
+- **Supabase** guarda `chaski_clientes` (solo lectura), `chaski_gestiones` (el resultado de cada llamada),
+  `chaski_gestores` (quién puede ver datos) y `chaski_costos` (cuánto cuesta cada llamada, en 3 escenarios).
+- **Óptimo de llamadas** (pantalla *Campaña*): con la tabla de costos y una ganancia por crédito que pone el gestor,
+  la app calcula la ganancia neta = créditos esperados × ganancia − costo de las llamadas, y el % de clientes donde es
+  máxima. Conviene llamar a un cliente mientras su probabilidad sea al menos *costo por cliente contactado ÷ ganancia*.
 - **Registro**: la primera vez cada gestor crea su cuenta con su nombre, correo y contraseña. Solo pueden registrarse
   los correos que están en la **lista del equipo** (`chaski_gestores`); con otro correo la cuenta no se crea.
   Después entra con su correo y contraseña.
@@ -46,7 +49,8 @@ GitHub (main) ──► Cloudflare publica app/ ──► el gestor entra con su
    python scripts/armar_clientes.py <prueba.csv> <probabilidades.csv> salida/
    node scripts/cargar_clientes.mjs https://<proyecto>.supabase.co <llave_publicable> <token> salida/clientes.json
    ```
-   Después corre `supabase/2_terminar_carga.sql` para cerrar el permiso de carga.
+   Después corre `supabase/2_terminar_carga.sql` para cerrar el permiso de carga, y `supabase/3_tabla_costos.sql`
+   para la tabla de costos de las llamadas.
 3. **App**: pon la URL del proyecto y la llave publicable (`sb_publishable_...`) en `app/config.js`.
    Si cambian las predicciones, rehaz las cifras con `python scripts/armar_datos_js.py salida/resumen.json app/datos.js`.
 4. **Cloudflare**: la web es el Worker `shaski` conectado a este repositorio.

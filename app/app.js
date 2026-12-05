@@ -513,6 +513,83 @@ function graficoGrupos() {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Porcentaje que tomó crédito en agosto por grupo, del 4% en el grupo 1 al 50% en el grupo 10">${rejilla}${barras}${prom}</svg>`;
 }
 
+// ---------- Costos y óptimo de llamadas ----------
+const ESCENARIOS = [['bajo', 'Bajo'], ['medio', 'Medio'], ['alto', 'Alto']];
+const GANANCIA_INICIAL = 10;   // S/ por crédito colocado: es un supuesto, el gestor lo cambia en la pantalla
+
+// Lo que cuesta llamar a los primeros n clientes en un escenario de la tabla de costos
+function costoDeLlamar(costos, esc, n) {
+  const v = (clave) => Number(costos[clave][esc]);
+  const intentos = n / v('contestan');                          // hace falta más de un intento por cliente
+  const horas = intentos / v('intentos_hora');
+  const horasMes = (v('costo_mensual') * 1000) / v('costo_hora'); // horas productivas de un asesor al mes
+  return { total: n * v('costo_contacto'), horas, asesores: horas / horasMes };
+}
+
+// El % de clientes a llamar que deja más ganancia: ganancia por crédito × créditos esperados − costo
+function optimoLlamadas(costoContacto, ganancia) {
+  let mejor = { k: 1, neto: -Infinity };
+  DATOS.curva.forEach(([k, n, e]) => {
+    const neto = ganancia * e - costoContacto * n;
+    if (neto > mejor.neto) mejor = { k, neto };
+  });
+  return mejor;
+}
+
+const solesCorto = (v) => `${v < 0 ? '−' : ''}S/ ${miles(Math.abs(v))}`;
+
+function graficoNeto(costoContacto, ganancia, k, opt) {
+  // Ganancia neta según a cuántos llamas: sube mientras cada llamada se paga, después baja
+  const W = 360, H = 210, m = { i: 46, d: 12, a: 16, b: 26 };
+  const puntos = [[0, 0], ...DATOS.curva.map(([p, n, e]) => [p, ganancia * e - costoContacto * n])];
+  const valores = puntos.map((p) => p[1]);
+  const pasos = [1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000];
+  const rango = Math.max(...valores) - Math.min(...valores, 0) || 1;
+  const paso = pasos.find((s) => rango / s <= 4) || pasos[pasos.length - 1];
+  const min = Math.floor(Math.min(...valores, 0) / paso) * paso, max = Math.ceil(Math.max(...valores, 0) / paso) * paso || paso;
+  const x = (p) => m.i + (p / 100) * (W - m.i - m.d);
+  const y = (v) => H - m.b - ((v - min) / (max - min)) * (H - m.a - m.b);
+  const marcas = [];
+  for (let v = min; v <= max + 1; v += paso) marcas.push(v);
+  const rejilla = marcas.map((v) => `<line class="rejilla" x1="${m.i}" x2="${W - m.d}" y1="${y(v)}" y2="${y(v)}"/><text class="eje" x="${m.i - 6}" y="${y(v) + 4}" text-anchor="end">${v === 0 ? '0' : (v / 1000) + 'k'}</text>`).join('');
+  const ejeX = [0, 20, 40, 60, 80, 100].map((p) => `<text class="eje" x="${x(p)}" y="${H - 8}" text-anchor="middle">${p}%</text>`).join('');
+  const linea = 'M' + puntos.map(([p, v]) => `${x(p).toFixed(1)},${y(v).toFixed(1)}`).join('L');
+  const yk = puntos[k][1];
+  const marcaOpt = opt.neto > 0
+    ? `<circle cx="${x(opt.k)}" cy="${y(opt.neto)}" r="5.5" fill="#E8673C" stroke="#fff" stroke-width="2"/>
+       <text class="etiqueta" x="${x(opt.k) + (opt.k > 70 ? -8 : 8)}" y="${y(opt.neto) - 8}" text-anchor="${opt.k > 70 ? 'end' : 'start'}">Óptimo ${opt.k}%</text>`
+    : '';
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ganancia neta según el porcentaje de clientes llamados. El óptimo es llamar al ${opt.k}%">
+    ${rejilla}${ejeX}
+    <line x1="${m.i}" x2="${W - m.d}" y1="${y(0)}" y2="${y(0)}" stroke="#8A949B" stroke-width="1"/>
+    <path d="${linea}" fill="none" stroke="#1F6F5C" stroke-width="2.5" stroke-linejoin="round"/>
+    <line x1="${x(k)}" x2="${x(k)}" y1="${m.a}" y2="${H - m.b}" stroke="#15232B" stroke-width="1" stroke-dasharray="2 3"/>
+    <circle cx="${x(k)}" cy="${y(yk)}" r="5" fill="#1F6F5C" stroke="#fff" stroke-width="2"/>
+    ${marcaOpt}
+    <rect class="zona" id="zona-neto" x="${m.i}" y="${m.a}" width="${W - m.i - m.d}" height="${H - m.a - m.b}"/>
+    <line id="cruz-neto" y1="${m.a}" y2="${H - m.b}" stroke="#15232B" stroke-width="1" visibility="hidden" pointer-events="none"/>
+  </svg>`;
+}
+
+function tablaCostos(filas, escenario) {
+  const formato = (r, v) => {
+    v = Number(v);
+    // La unidad va debajo del nombre, así que en la celda solo va el número
+    if (r.unidad === 'proporción') return pct(v);
+    if (r.unidad.startsWith('miles')) return miles(v * 1000);
+    if (r.unidad.startsWith('intentos')) return String(Math.round(v));
+    return decimal(v, 2);
+  };
+  const unidad = (r) => (r.unidad.startsWith('miles de ') ? r.unidad.replace('miles de ', '') : r.unidad);
+  const fuertes = new Set(['total_intento', 'costo_contacto']);
+  return `<table class="tabla">
+    <thead><tr><th scope="col">Componente</th>${ESCENARIOS.map(([e, t]) => `<th scope="col" class="${e === escenario ? 'sel' : ''}">${t}</th>`).join('')}</tr></thead>
+    <tbody>${filas.map((r) => `<tr class="${fuertes.has(r.clave) ? 'fuerte' : ''}">
+      <th scope="row">${esc(r.componente)}<small>${esc(unidad(r))}</small></th>
+      ${ESCENARIOS.map(([e]) => `<td class="${e === escenario ? 'sel' : ''}">${formato(r, r[e])}</td>`).join('')}</tr>`).join('')}
+    </tbody></table>`;
+}
+
 function vistaCampana() {
   pintarMenu('campana');
   app.innerHTML = `${cabecera()}
@@ -529,6 +606,18 @@ function vistaCampana() {
       <p>Con el orden de Chaski, los créditos llegan antes que al azar.</p>
       <div id="curva"></div>
     </section>
+
+    <section class="seccion">
+      <h2 class="seccion__titulo">Las llamadas cuestan: ¿a cuántos conviene llamar?</h2>
+      <div class="control control--costos">
+        <div class="fila-control"><span>Escenario de costos</span>
+          <div class="filtros filtros--sin-margen" id="escenarios">${ESCENARIOS.map(([e, t]) => `<button class="filtro" data-esc="${e}" aria-pressed="${e === 'medio'}">${t}</button>`).join('')}</div></div>
+        <label class="fila-control" for="ganancia"><span>Ganancia por crédito colocado</span>
+          <span class="moneda">S/ <input type="number" id="ganancia" min="1" max="100000" step="1" value="${GANANCIA_INICIAL}" inputmode="numeric"></span></label>
+      </div>
+      <div id="costos"><p class="nota">Cargando la tabla de costos…</p></div>
+    </section>
+
     <section class="seccion grafico" id="caja-grupos">
       <h3>Lo que pasó en agosto, grupo por grupo</h3>
       <p>% que tomó crédito. Chaski aprendió de mayo a julio y no había visto agosto. Pasa el dedo o el mouse por las barras.</p>
@@ -537,7 +626,79 @@ function vistaCampana() {
     </section>
     <p class="nota">Los créditos esperados son la suma de las probabilidades del modelo: es lo que espera el modelo, no una promesa. Septiembre todavía no tiene respuestas.</p>`;
   activarSalir();
+  const estado = { k: 20, esc: 'medio', ganancia: GANANCIA_INICIAL, costos: null, filas: [] };
+  const barra = document.getElementById('porcentaje');
+
+  // Punta (tooltip) de la línea de ganancia neta
+  const activarPuntaNeto = (C, ganancia) => {
+    const caja = document.getElementById('caja-neto');
+    const zona = document.getElementById('zona-neto');
+    const cruz = document.getElementById('cruz-neto');
+    const punta = document.getElementById('punta-neto');
+    if (!zona) return;
+    const ver = (ev) => {
+      const r = zona.getBoundingClientRect(), base = caja.getBoundingClientRect();
+      const p = Math.min(100, Math.max(1, Math.round(((ev.clientX - r.left) / r.width) * 100)));
+      const [, n, e] = DATOS.curva[p - 1];
+      const xs = Number(zona.getAttribute('x')) + (p / 100) * Number(zona.getAttribute('width'));
+      cruz.setAttribute('x1', xs);
+      cruz.setAttribute('x2', xs);
+      cruz.setAttribute('visibility', 'visible');
+      punta.innerHTML = `<b>Llamar al ${p}%</b> · ganancia neta ${solesCorto(ganancia * e - C * n)}`;
+      punta.style.left = `${r.left - base.left + (p / 100) * r.width}px`;
+      punta.style.top = `${r.top - base.top}px`;
+      punta.hidden = false;
+    };
+    zona.addEventListener('pointermove', ver);
+    zona.addEventListener('pointerdown', ver);
+    zona.addEventListener('pointerleave', () => { punta.hidden = true; cruz.setAttribute('visibility', 'hidden'); });
+  };
+
+  // Costos, ganancia neta y óptimo para el % elegido (necesita la tabla de costos de Supabase)
+  const pintarCostos = () => {
+    const caja = document.getElementById('costos');
+    if (!caja || !estado.costos) return;
+    const { k, esc: e, ganancia, costos } = estado;
+    const [, n, esperados] = DATOS.curva[k - 1];
+    const C = Number(costos.costo_contacto[e]);
+    const c = costoDeLlamar(costos, e, n);
+    const neto = ganancia * esperados - c.total;
+    const opt = optimoLlamadas(C, ganancia);
+    const nOpt = DATOS.curva[opt.k - 1][1];
+    const top1 = DATOS.curva[0][2] / DATOS.curva[0][1];
+    caja.innerHTML = `
+      <div class="cifras">
+        <div class="cifra"><span>Costo de llamar al ${k}%</span><b>${solesCorto(c.total)}</b><small>${miles(n)} clientes × S/ ${decimal(C, 2)}</small></div>
+        <div class="cifra"><span>Costo por crédito</span><b>S/ ${decimal(c.total / esperados, 2)}</b><small>al azar: S/ ${decimal(C / DATOS.promedio, 2)}</small></div>
+        <div class="cifra ${neto >= 0 ? 'cifra--fuerte' : 'cifra--baja'}"><span>Ganancia neta</span><b>${solesCorto(neto)}</b><small>${miles(esperados)} créditos × S/ ${miles(ganancia)} − costo</small></div>
+        <div class="cifra"><span>Horas de asesor</span><b>${miles(c.horas)} h</b><small>≈ ${decimal(c.asesores)} asesores por un mes</small></div>
+      </div>
+      <div class="optimo">
+        <img src="chaski.png" alt="">
+        <div>${opt.neto > 0
+          ? `<p><b>Lo óptimo: llamar al ${opt.k}%</b>, ${miles(nOpt)} clientes, con ${solesCorto(opt.neto)} de ganancia neta.
+             Conviene llamar a un cliente mientras su chance sea al menos ${pct(C / ganancia)}: ahí la llamada se paga sola.</p>
+             ${opt.k !== k ? `<button class="boton boton--suave" id="ir-optimo">Ir al óptimo ${I.derecha}</button>` : '<p class="nota">Estás en el óptimo.</p>'}`
+          : `<p><b>Con estos números no conviene llamar.</b> Ni el 1% con más chance (${pct(top1)}) paga su llamada: harían falta al menos S/ ${decimal(C / top1, 2)} de ganancia por crédito.</p>`}</div>
+      </div>
+      <section class="seccion grafico" id="caja-neto">
+        <h3>Ganancia neta según a cuántos llamas</h3>
+        <p>Créditos esperados × ganancia por crédito − costo de las llamadas. Pasa el dedo o el mouse por la línea.</p>
+        ${graficoNeto(C, ganancia, k, opt)}
+        <div class="punta" id="punta-neto" hidden></div>
+      </section>
+      <section class="seccion">
+        <h3 class="subtitulo">Tabla de costos por llamada</h3>
+        <div class="tabla-caja">${tablaCostos(estado.filas, e)}</div>
+        <p class="nota">Del archivo CostoLlamada.xlsx, guardado en Supabase. El costo por cliente contactado suma los intentos de quienes no contestan.
+          La ganancia por crédito es un supuesto: cámbiala con el dato del banco. Se supone que cada crédito esperado entre los llamados se coloca gracias a la llamada.</p>
+      </section>`;
+    document.getElementById('ir-optimo')?.addEventListener('click', () => { barra.value = String(opt.k); pintar(opt.k); });
+    activarPuntaNeto(C, ganancia);
+  };
+
   const pintar = (k) => {
+    estado.k = k;
     const [, n, esperados] = DATOS.curva[k - 1];
     const azar = DATOS.promedio * n;
     document.getElementById('k-texto').textContent = `${k}%`;
@@ -547,10 +708,35 @@ function vistaCampana() {
       <div class="cifra"><span>Al azar serían</span><b>${miles(azar)}</b></div>
       <div class="cifra"><span>Cada 100 llamadas</span><b>${Math.round((esperados / n) * 100)} créditos</b></div>`;
     document.getElementById('curva').innerHTML = graficoCurva(k);
+    pintarCostos();
   };
-  const barra = document.getElementById('porcentaje');
   barra.addEventListener('input', () => pintar(Number(barra.value)));
   pintar(20);
+
+  document.getElementById('escenarios').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-esc]');
+    if (!b) return;
+    estado.esc = b.dataset.esc;
+    document.querySelectorAll('#escenarios [data-esc]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pintarCostos();
+  });
+  document.getElementById('ganancia').addEventListener('input', (ev) => {
+    const v = Number(ev.target.value);
+    if (v > 0) { estado.ganancia = v; pintarCostos(); }
+  });
+
+  // La tabla de costos vive en Supabase (chaski_costos)
+  sb.from('chaski_costos').select('clave,componente,unidad,bajo,medio,alto').order('orden').then(({ data: filas, error }) => {
+    const caja = document.getElementById('costos');
+    if (!caja) return;
+    if (error || !filas?.length) {
+      caja.innerHTML = '<p class="nota">Todavía no está la tabla de costos en Supabase (chaski_costos).</p>';
+      return;
+    }
+    estado.filas = filas;
+    estado.costos = Object.fromEntries(filas.map((r) => [r.clave, r]));
+    pintarCostos();
+  });
 
   // Punta (tooltip) de las barras de agosto
   const caja = document.getElementById('caja-grupos');

@@ -190,6 +190,34 @@ input[type="range"] { width: 100%; accent-color: var(--verde); margin: 14px 0 4p
 .cifra b { font-size: 24px; font-weight: 800; letter-spacing: -.5px; }
 .cifra--fuerte { background: var(--verde); border-color: var(--verde); color: var(--blanco); }
 .cifra--fuerte span { color: #CFE3DD; }
+.cifra small { display: block; color: var(--gris); font-size: 11.5px; margin-top: 3px; line-height: 1.35; }
+.cifra--fuerte small { color: #CFE3DD; }
+.cifra--baja { background: var(--naranja-claro); border-color: #F6CDBD; }
+
+/* Costos de las llamadas */
+.control--costos { display: grid; gap: 14px; }
+.fila-control { display: flex; flex-direction: column; gap: 8px; font-weight: 650; font-size: 14.5px; }
+.control .fila-control { justify-content: flex-start; }
+.filtros--sin-margen { margin: 0; padding: 0; }
+.moneda { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; color: var(--verde); }
+.moneda input { width: 130px; border: 1px solid var(--borde); border-radius: 12px; padding: 10px 12px; font-size: 18px; font-weight: 700; color: var(--tinta); background: var(--blanco); }
+.moneda input:focus { outline: 2px solid var(--verde); outline-offset: 0; border-color: transparent; }
+.optimo { display: flex; gap: 12px; align-items: flex-start; background: var(--blanco); border: 1px solid var(--borde); border-left: 4px solid var(--naranja); border-radius: 14px; padding: 14px; margin-top: 12px; }
+.optimo img { width: 44px; height: 70px; object-fit: contain; flex: none; }
+.optimo p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.45; }
+.optimo .nota { margin: 0; }
+.subtitulo { font-size: 15px; margin: 0 0 8px; }
+.tabla-caja { background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); overflow-x: auto; }
+.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tabla th, .tabla td { padding: 9px 10px; border-bottom: 1px solid #EEF2F4; text-align: right; vertical-align: top; }
+.tabla thead th { font-size: 12.5px; color: var(--gris); font-weight: 650; }
+.tabla tbody th { text-align: left; font-weight: 500; }
+.tabla td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabla tbody th small { display: block; color: var(--gris-claro); font-size: 11px; font-weight: 400; margin-top: 2px; }
+.tabla tr:last-child th, .tabla tr:last-child td { border-bottom: 0; }
+.tabla .sel { background: var(--verde-claro); color: var(--verde-oscuro); font-weight: 700; }
+.tabla thead th.sel { color: var(--verde-oscuro); }
+.tabla .fuerte th, .tabla .fuerte td { font-weight: 750; }
 .grafico { background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px 12px 10px; position: relative; }
 .grafico h3 { font-size: 15px; margin: 0 4px 2px; }
 .grafico p { color: var(--gris); font-size: 12.5px; margin: 0 4px 8px; }
