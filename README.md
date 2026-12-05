@@ -28,15 +28,17 @@ Cloudflare Pages (app/) ──► el gestor entra con su cuenta ──► lee y 
 
 - **Supabase** guarda `chaski_clientes` (solo lectura), `chaski_gestiones` (el resultado de cada llamada) y
   `chaski_gestores` (quién puede ver datos).
-- **Registro**: la primera vez cada gestor crea su cuenta con nombre, correo, contraseña y el **código del equipo**.
-  Con el código correcto queda como gestor; con uno equivocado la cuenta no se crea. Después entra con su correo y contraseña.
+- **Registro**: la primera vez cada gestor crea su cuenta con su nombre, correo y contraseña. Solo pueden registrarse
+  los correos que están en la **lista del equipo** (`chaski_gestores`); con otro correo la cuenta no se crea.
+  Después entra con su correo y contraseña.
 - Las tablas tienen RLS: sin sesión, o con una cuenta que no es gestor, no se ve ningún cliente.
 
 ## Puesta en marcha
 
 1. **Supabase** (proyecto nuevo):
-   - En `supabase/1_crear_tablas.sql` cambia `CAMBIA-ESTE-CODIGO`, `CAMBIA-ESTE-TOKEN` y la fecha de vencimiento.
-     Pega el archivo en *SQL Editor* y dale **Run**.
+   - En `supabase/1_crear_tablas.sql` pon los correos de tu equipo en la lista (donde dice `gestor1@ejemplo.com`),
+     y cambia `CAMBIA-ESTE-TOKEN` y la fecha de vencimiento. Pega el archivo en *SQL Editor* y dale **Run**.
+   - Para agregar a alguien después: `insert into public.chaski_gestores (email) values ('su_correo@ejemplo.com');`
    - En *Authentication → Sign In / Providers → Email*, apaga **Confirm email** (si no, cada gestor tiene que confirmar su correo).
 2. **Cargar los clientes** (desde tu computadora, con los datos que no están en el repositorio):
    ```

@@ -165,7 +165,7 @@ function vistaEntrar() {
 // ---------- Registro (solo la primera vez) ----------
 function errorRegistro(error) {
   const m = `${error.code || ''} ${error.message || ''}`;
-  if (m.includes('Database error')) return 'El código del equipo no es correcto.';   // lo rechaza la base al crear la cuenta
+  if (m.includes('Database error')) return 'Ese correo no está en la lista del equipo. Pide a quien administra Chaski que lo agregue.';   // lo rechaza la base al crear la cuenta
   if (m.includes('already')) return 'Ese correo ya tiene cuenta. Entra con tu contraseña.';
   if (m.includes('weak_password') || m.includes('Password should')) return 'La contraseña es muy débil. Usa al menos 8 caracteres, con letras y números.';
   if (m.includes('email_address_invalid') || m.includes('invalid')) return 'Revisa el correo: parece que no es válido.';
@@ -179,14 +179,13 @@ function vistaRegistro() {
   app.innerHTML = `<section class="entrada entrada--registro">
     <img class="entrada__chaski" src="chaski.png" alt="Chaski">
     <h1>Crea tu cuenta</h1>
-    <p>Solo la primera vez. Después entras<br>con tu correo y tu contraseña.</p>
+    <p>Solo la primera vez y con el correo que<br>está en la lista del equipo.</p>
     <form id="form-registro" novalidate>
       <div id="error" class="error" hidden></div>
       <label class="campo"><span>Tu nombre</span><input name="nombre" autocomplete="given-name" maxlength="60" required></label>
       <label class="campo"><span>Correo</span><input type="email" name="correo" autocomplete="email" required></label>
       <label class="campo"><span>Crea una contraseña</span><input type="password" name="clave" autocomplete="new-password" minlength="8" required><small>Mínimo 8 caracteres</small></label>
       <label class="campo"><span>Repite la contraseña</span><input type="password" name="clave2" autocomplete="new-password" required></label>
-      <label class="campo"><span>Código del equipo</span><input name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" required><small>Te lo da quien administra Chaski</small></label>
       <button class="boton boton--ancho" type="submit">Crear cuenta ${I.derecha}</button>
     </form>
     <p class="cambio">¿Ya tienes cuenta? <a href="#/entrar">Entra aquí</a></p>
@@ -197,16 +196,14 @@ function vistaRegistro() {
     const nombreNuevo = String(f.get('nombre')).trim();
     const correo = String(f.get('correo')).trim().toLowerCase();
     const clave = String(f.get('clave'));
-    const codigo = String(f.get('codigo')).trim().toUpperCase();
     if (!nombreNuevo) return mostrarError('Escribe tu nombre.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return mostrarError('Revisa el correo: parece que no es válido.');
     if (clave.length < 8) return mostrarError('La contraseña debe tener al menos 8 caracteres.');
     if (clave !== String(f.get('clave2'))) return mostrarError('Las dos contraseñas no son iguales.');
-    if (!codigo) return mostrarError('Escribe el código del equipo.');
 
     const boton = e.target.querySelector('button');
     boton.disabled = true;
-    const { data, error } = await sb.auth.signUp({ email: correo, password: clave, options: { data: { nombre: nombreNuevo, codigo } } });
+    const { data, error } = await sb.auth.signUp({ email: correo, password: clave, options: { data: { nombre: nombreNuevo } } });
     boton.disabled = false;
     if (error) return mostrarError(errorRegistro(error));
     // Si Supabase pide confirmar correos y el correo ya existía, devuelve un usuario sin identidades

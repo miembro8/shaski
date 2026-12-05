@@ -2,9 +2,9 @@
 -- Pégalo completo en Supabase → SQL Editor → Run. Se corre una sola vez.
 --
 -- chaski_clientes  : los 68.248 clientes de septiembre con la probabilidad del simple de 50 (solo lectura)
--- chaski_gestores  : quién puede ver datos. Se llena solo cuando alguien se registra con el código del equipo
+-- chaski_gestores  : la lista del equipo: solo estos correos pueden registrarse y ver datos
 -- chaski_gestiones : el resultado de cada llamada
--- chaski_privado   : esquema que la API no muestra, guarda el código del equipo
+-- chaski_privado   : esquema que la API no muestra, con la regla del registro
 
 create table public.chaski_clientes (
   id_registro text primary key,
@@ -108,22 +108,11 @@ group by 1;
 revoke all on public.chaski_vista_clientes, public.chaski_avance from anon, authenticated;
 grant select on public.chaski_vista_clientes, public.chaski_avance to authenticated;
 
--- Registro de usuarios: quien se registra en la app con el código del equipo pasa a ser gestor.
--- Con un código equivocado la cuenta no se crea. Los usuarios creados desde el panel (sin código)
--- se crean sin acceso; para darles acceso, agrega su correo a chaski_gestores.
+-- Registro de usuarios: solo pueden crear cuenta los correos que estén en chaski_gestores (la lista del equipo).
+-- Con un correo fuera de la lista la cuenta no se crea. Al registrarse se guarda su nombre.
 create schema chaski_privado;
 revoke all on schema chaski_privado from public, anon, authenticated;
 grant usage on schema chaski_privado to supabase_auth_admin;
-
-create table chaski_privado.config (
-  clave text primary key,
-  valor text not null
-);
-alter table chaski_privado.config enable row level security;
-revoke all on chaski_privado.config from public, anon, authenticated;
-
--- El código que el equipo escribe al registrarse: CÁMBIALO antes de correr (para cambiarlo después: update chaski_privado.config ...)
-insert into chaski_privado.config (clave, valor) values ('codigo_equipo', 'CAMBIA-ESTE-CODIGO');
 
 create function chaski_privado.registrar_gestor()
 returns trigger
@@ -131,26 +120,15 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  codigo_dado text := upper(trim(new.raw_user_meta_data ->> 'codigo'));
-  codigo_real text;
 begin
-  -- Sin código (usuario creado desde el panel): se crea la cuenta pero sin acceso a datos
-  if codigo_dado is null then
-    return new;
+  if not exists (select 1 from public.chaski_gestores g where g.email = lower(new.email)) then
+    raise exception 'correo fuera de la lista del equipo';
   end if;
 
-  select upper(trim(c.valor)) into codigo_real
-  from chaski_privado.config c
-  where c.clave = 'codigo_equipo';
-
-  if codigo_real is null or codigo_dado <> codigo_real then
-    raise exception 'codigo del equipo invalido';
-  end if;
-
-  insert into public.chaski_gestores (email, nombre)
-  values (lower(new.email), nullif(left(trim(new.raw_user_meta_data ->> 'nombre'), 60), ''))
-  on conflict (email) do update set nombre = coalesce(excluded.nombre, public.chaski_gestores.nombre);
+  -- Guarda el nombre que escribió al registrarse
+  update public.chaski_gestores
+     set nombre = coalesce(nullif(left(trim(new.raw_user_meta_data ->> 'nombre'), 60), ''), nombre)
+   where email = lower(new.email);
 
   return new;
 end;
@@ -159,6 +137,13 @@ $$;
 create trigger chaski_registrar_gestor
   after insert on auth.users
   for each row execute procedure chaski_privado.registrar_gestor();
+
+-- La lista del equipo: CAMBIA estos correos por los de tu equipo (en minúsculas), uno por línea.
+-- Para agregar a alguien después: insert into public.chaski_gestores (email) values ('su_correo@ejemplo.com');
+insert into public.chaski_gestores (email) values
+  ('gestor1@ejemplo.com'),
+  ('gestor2@ejemplo.com')
+on conflict (email) do nothing;
 
 -- Permiso TEMPORAL para subir los clientes por la API: pide una clave en el encabezado
 -- y vence sola en la fecha de abajo (ponla un par de horas adelante, en UTC). El archivo 2 lo borra apenas termine la carga.
