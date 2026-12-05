@@ -10,7 +10,8 @@ Equipo **Deepthink** · Data League 2026, Reto 1 (3.er puesto de 19 con el model
 
 | Carpeta | Qué tiene |
 |---|---|
-| `app/` | La app web (HTML, CSS y JavaScript, sin compilar). Es lo que se sube a Cloudflare Pages. |
+| `app/` | La app web (HTML, CSS y JavaScript, sin compilar). Es lo que publica Cloudflare. |
+| `wrangler.jsonc` | Le dice a Cloudflare que publique la carpeta `app/` en el Worker `chaski-deepthink`. |
 | `supabase/` | El SQL que crea las tablas, el acceso y el registro de usuarios en Supabase. |
 | `modelo/` | El cuaderno del modelo simple de 50 (se corre en Kaggle) y su ficha técnica. |
 | `scripts/` | Pasan las predicciones del modelo a la base de datos y a las cifras de la app. |
@@ -23,7 +24,7 @@ Supabase, detrás del inicio de sesión. La app publicada solo tiene la interfaz
 ```
 Kaggle (cuaderno del modelo) ──► probabilidades.csv ──► scripts/armar_clientes.py ──► clientes.json ──► Supabase
                                                                          └──► resumen.json ──► app/datos.js
-Cloudflare Pages (app/) ──► el gestor entra con su cuenta ──► lee y guarda en Supabase (con permisos por fila)
+GitHub (main) ──► Cloudflare publica app/ ──► el gestor entra con su cuenta ──► lee y guarda en Supabase (con permisos por fila)
 ```
 
 - **Supabase** guarda `chaski_clientes` (solo lectura), `chaski_gestiones` (el resultado de cada llamada) y
@@ -48,8 +49,10 @@ Cloudflare Pages (app/) ──► el gestor entra con su cuenta ──► lee y 
    Después corre `supabase/2_terminar_carga.sql` para cerrar el permiso de carga.
 3. **App**: pon la URL del proyecto y la llave publicable (`sb_publishable_...`) en `app/config.js`.
    Si cambian las predicciones, rehaz las cifras con `python scripts/armar_datos_js.py salida/resumen.json app/datos.js`.
-4. **Cloudflare Pages**: *Workers & Pages → Create → Pages → Upload assets* y sube la carpeta `app/`
-   (o conecta este repositorio con `app` como carpeta de salida y sin comando de build).
+4. **Cloudflare**: la web es el Worker `chaski-deepthink` conectado a este repositorio.
+   En *Workers & Pages → chaski-deepthink → Settings → Builds → Connect* se elige este repo y la rama `main`,
+   sin comando de build y con el de deploy por defecto (`npx wrangler deploy`). `wrangler.jsonc` le dice que publique `app/`.
+   Desde ahí, **cada cambio que se sube a `main` se publica solo**.
 
 Para probar en tu computadora: `python -m http.server 8787 --directory app` y abre http://localhost:8787.
 
@@ -68,4 +71,4 @@ Detalles en [`modelo/LEEME.md`](modelo/LEEME.md).
 
 1. Corre el cuaderno de `modelo/` en Kaggle con el mes nuevo y descarga las probabilidades.
 2. Repite el paso 2 de la puesta en marcha (vacía antes `chaski_clientes` y `chaski_gestiones` si es un mes nuevo).
-3. Rehaz `app/datos.js` y vuelve a subir `app/` a Cloudflare.
+3. Rehaz `app/datos.js` y súbelo a GitHub: Cloudflare publica la web nueva solo.

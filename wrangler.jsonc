@@ -1,0 +1,9 @@
+// Cloudflare Workers: publica la carpeta app/ tal cual (sin compilar).
+// El nombre tiene que ser igual al del Worker en Cloudflare (chaski-deepthink).
+{
+  "name": "chaski-deepthink",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./app"
+  }
+}
