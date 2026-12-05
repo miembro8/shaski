@@ -1,0 +1,12 @@
+# Datos de la competencia y predicciones por cliente: nunca al repositorio
+data/
+salida/
+*.csv
+*.parquet
+clientes.json
+resumen.json
+
+# Python y Node
+__pycache__/
+node_modules/
+.env
