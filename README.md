@@ -11,7 +11,7 @@ Equipo **Deepthink** · Data League 2026, Reto 1 (3.er puesto de 19 con el model
 | Carpeta | Qué tiene |
 |---|---|
 | `app/` | La app web (HTML, CSS y JavaScript, sin compilar). Es lo que publica Cloudflare. |
-| `wrangler.jsonc` | Le dice a Cloudflare que publique la carpeta `app/` en el Worker `chaski-deepthink`. |
+| `wrangler.jsonc` | Le dice a Cloudflare que publique la carpeta `app/` en el Worker `shaski`. |
 | `supabase/` | El SQL que crea las tablas, el acceso y el registro de usuarios en Supabase. |
 | `modelo/` | El cuaderno del modelo simple de 50 (se corre en Kaggle) y su ficha técnica. |
 | `scripts/` | Pasan las predicciones del modelo a la base de datos y a las cifras de la app. |
@@ -49,8 +49,8 @@ GitHub (main) ──► Cloudflare publica app/ ──► el gestor entra con su
    Después corre `supabase/2_terminar_carga.sql` para cerrar el permiso de carga.
 3. **App**: pon la URL del proyecto y la llave publicable (`sb_publishable_...`) en `app/config.js`.
    Si cambian las predicciones, rehaz las cifras con `python scripts/armar_datos_js.py salida/resumen.json app/datos.js`.
-4. **Cloudflare**: la web es el Worker `chaski-deepthink` conectado a este repositorio.
-   En *Workers & Pages → chaski-deepthink → Settings → Builds → Connect* se elige este repo y la rama `main`,
+4. **Cloudflare**: la web es el Worker `shaski` conectado a este repositorio.
+   En *Workers & Pages → shaski → Settings → Builds → Connect* se elige este repo y la rama `main`,
    sin comando de build y con el de deploy por defecto (`npx wrangler deploy`). `wrangler.jsonc` le dice que publique `app/`.
    Desde ahí, **cada cambio que se sube a `main` se publica solo**.
 
